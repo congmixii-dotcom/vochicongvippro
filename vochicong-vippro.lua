@@ -144,18 +144,9 @@ bo(khung, 9)
 vien(khung, 1.5, 0.3)
 tao("UIScale", khung, { Scale = 0.77 }) -- sửa số này để đổi cỡ bảng
 
--- Hàng 1: vào lại server | Place ID | trạng thái
+-- Hàng 1: vào lại server | Xong đơn | trạng thái
 local nutVaoLai = nut(khung, "🔄", 6, 6, 22, 22, 13, MAU.NenO, MAU.NenOSang)
-local nutPlace = tao("TextButton", khung, {
-    Position = UDim2.fromOffset(32, 6),
-    Size = UDim2.fromOffset(100, 22),
-    BackgroundTransparency = 1,
-    Text = "🆔 " .. tostring(game.PlaceId),
-    TextColor3 = MAU.Chu,
-    TextSize = 11,
-    Font = Enum.Font.GothamBold,
-    TextTruncate = Enum.TextTruncate.AtEnd,
-})
+local nutXong = nut(khung, "✅ XONG ĐƠN", 32, 6, 98, 22, 12, MAU.NenOSang, MAU.Nut)
 local chuTrangThai = tao("TextLabel", khung, {
     Position = UDim2.fromOffset(134, 6),
     Size = UDim2.fromOffset(72, 22),
@@ -355,9 +346,65 @@ local function hopServer()
     end)
 end
 
+-- ===== Xong đơn: thêm ### vào Alias trong Account Manager rồi tắt tab =====
+local guiWeb = request or http_request or (type(syn) == "table" and syn.request)
+local RAM = "http://localhost:7963/"
+local DAU = "###"
+
+local function hoiRAM(lenh, noiDung)
+    if not guiWeb then return nil end
+    local ok, kq = pcall(guiWeb, {
+        Url = RAM .. lenh .. "?Account=" .. HttpService:UrlEncode(player.Name),
+        Method = noiDung and "POST" or "GET",
+        Body = noiDung,
+        Headers = noiDung and { ["Content-Type"] = "text/plain" } or nil,
+    })
+    if not ok or type(kq) ~= "table" then
+        warn("[Võ Chí Công] Không gọi được Account Manager:", kq)
+        return nil
+    end
+    return tonumber(kq.StatusCode), tostring(kq.Body or "")
+end
+
+local dangXong = false
+local function xongDon()
+    if dangXong then return end
+    dangXong = true
+    bao("Đang ghi...", MAU.Cho)
+    task.spawn(function()
+        local loi
+        local ma, alias = hoiRAM("GetAlias")
+        if not ma then
+            loi = "Ko thấy RAM"
+        elseif ma ~= 200 then
+            loi = "Ko có acc"
+        elseif not string.find(alias, DAU, 1, true) then
+            local moi = alias == "" and DAU or (alias .. " " .. DAU)
+            local _, traLoi = hoiRAM("SetAlias", moi)
+            -- Đọc lại cho chắc, ghi được rồi mới tắt tab
+            local _, sau = hoiRAM("GetAlias")
+            if sau ~= moi then
+                warn("[Võ Chí Công] Không ghi được Alias:", traLoi)
+                loi = string.find(tostring(traLoi), "not allowed", 1, true) and "Chưa bật quyền" or "Ko ghi đc"
+            end
+        end
+        if loi then
+            bao(loi, MAU.Loi, 5)
+            dangXong = false
+            return
+        end
+        bao("Xong đơn", MAU.Tot)
+        task.wait(0.6)
+        game:Shutdown()
+        task.wait(3)
+        bao("Tự tắt tab nha", MAU.Cho, 5)
+        dangXong = false
+    end)
+end
+
 -- ===== Gắn nút =====
 noi(nutVaoLai.MouseButton1Click, function() vaoJob(game.JobId) end)
-noi(nutPlace.MouseButton1Click, function() chep(game.PlaceId) end)
+noi(nutXong.MouseButton1Click, xongDon)
 noi(nutChep.MouseButton1Click, function() chep(game.JobId) end)
 noi(nutSea2.MouseButton1Click, function() quaSea("Sea 2", "TravelDressrosa") end)
 noi(nutSea3.MouseButton1Click, function() quaSea("Sea 3", "TravelZou") end)
