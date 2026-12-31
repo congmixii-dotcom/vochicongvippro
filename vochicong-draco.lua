@@ -45,7 +45,83 @@ thay("Color3.fromRGB(99, 102, 241)", "Color3.fromRGB(75, 75, 75)")
 thay("Color3.fromRGB(45, 45, 60)", "Color3.fromRGB(50, 50, 50)")
 thay("mainFrame.Visible = uiVisible", "uiVisible = getgenv().VoChiCongDracoDoi()") -- phím Alt cũng thu nhỏ
 
-thay("local Speed = 300", "local Speed = " .. TOC_DO_BAY)
+-- Phần bay: bay thẳng, đều một tốc độ, không nhảy vọt lên trời như bản gốc
+thay("if DistanceToPos <= 100 then", "if getgenv().VoChiCongGan(MyCFrame, Pos, DistanceToPos) then")
+thay("if Portal and DistanceToPos > distbyp", "if not getgenv().VoChiCongBayThang and Portal and DistanceToPos > distbyp")
+thay("local Speed = 300", "do return getgenv().VoChiCongBay(Pos, hrp, hum, disableDracoNoClip) end local Speed = 300")
+thay("TP1(CFrame.new(5814.42724609375, 1208.3267822265625, 884.5785522460938))",
+    "getgenv().VoChiCongBayThang = true TP1(CFrame.new(5814.42724609375, 1208.3267822265625, 884.5785522460938)) getgenv().VoChiCongBayThang = false")
+
+if env.VoChiCongDungBay then env.VoChiCongDungBay() end -- chạy lại script thì dừng chuyến bay cũ
+env.VoChiCongBayThang = false
+local chuyen -- chuyến đang bay, mỗi lúc chỉ có 1
+
+local function dungBay()
+    if chuyen then
+        chuyen.noi:Disconnect()
+        chuyen = nil
+    end
+end
+env.VoChiCongDungBay = dungBay
+
+-- Tới nơi chưa? Khu bàn trade giữ cách cũ (gần 100 thì vào ghế luôn), chỗ khác bay tới sát mới dừng
+env.VoChiCongGan = function(tu, den, cachNgang)
+    local gan
+    if den.X < -12000 then
+        gan = cachNgang <= 100
+    else
+        gan = (tu.Position - den.Position).Magnitude <= 5
+    end
+    if gan then dungBay() end
+    return gan
+end
+
+env.VoChiCongBay = function(den, hrp, hum, tatXuyen)
+    local main = env.Main
+    if chuyen and chuyen.hrp == hrp and (chuyen.den.Position - den.Position).Magnitude < 1 then
+        return true -- đang bay tới đúng chỗ này rồi
+    end
+    dungBay()
+    if hum.Sit and den.X >= -12000 then hum.Sit = false end
+
+    local c = { hrp = hrp, den = den }
+    local function xong()
+        if chuyen ~= c then return end
+        dungBay()
+        main.IsMoving = false
+        main.CurrentTween = nil
+        env.DracoNoClip = false
+        tatXuyen()
+    end
+    c.Cancel = function() xong() end
+
+    local viTri = hrp.Position
+    c.noi = game:GetService("RunService").Heartbeat:Connect(function(dt)
+        if not hrp.Parent or hum.Health <= 0 then xong() return end
+        -- Game kéo lại thì bay tiếp từ chỗ bị kéo, không giằng co
+        if (hrp.Position - viTri).Magnitude > 20 then viTri = hrp.Position end
+        local con = den.Position - viTri
+        local buoc = TOC_DO_BAY * math.min(dt, 0.05) -- máy lag cũng không nhảy cóc
+        hrp.AssemblyLinearVelocity = Vector3.zero
+        hrp.AssemblyAngularVelocity = Vector3.zero
+        if con.Magnitude <= buoc then
+            hrp.CFrame = den
+            xong()
+            return
+        end
+        viTri = viTri + con.Unit * buoc
+        local ngang = Vector3.new(con.X, 0, con.Z)
+        if ngang.Magnitude > 1 then
+            hrp.CFrame = CFrame.lookAt(viTri, viTri + ngang)
+        else
+            hrp.CFrame = CFrame.new(viTri) * hrp.CFrame.Rotation
+        end
+    end)
+    chuyen = c
+    main.IsMoving = true
+    main.CurrentTween = c
+    return true
+end
 
 thay("button.TextSize = 11", "button.TextSize = 14")
 thay("tab.TextSize = 10", "tab.TextSize = 11")
