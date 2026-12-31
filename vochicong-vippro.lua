@@ -71,6 +71,7 @@ local function nut(cha, chu, x, y, w, h, co, mauNen, mauSang)
         Position = UDim2.fromOffset(x, y),
         Size = UDim2.fromOffset(w, h),
         BackgroundColor3 = mauNen,
+        BackgroundTransparency = 0.2,
         BorderSizePixel = 0,
         AutoButtonColor = false,
         TextColor3 = MAU.Chu,
@@ -135,12 +136,13 @@ local khung = tao("Frame", gui, {
     Position = UDim2.fromOffset(12, 70),
     Size = UDim2.fromOffset(212, 94),
     BackgroundColor3 = MAU.Nen,
-    BackgroundTransparency = 0.1,
+    BackgroundTransparency = 0.3,
     BorderSizePixel = 0,
     Active = true,
 })
 bo(khung, 9)
-vien(khung, 1.5, 0.1)
+vien(khung, 1.5, 0.3)
+tao("UIScale", khung, { Scale = 0.7 }) -- nhỏ đi 30%, sửa số này để đổi cỡ bảng
 
 -- Hàng 1: vào lại server | Place ID | trạng thái
 local nutVaoLai = nut(khung, "🔄", 6, 6, 22, 22, 13, MAU.NenO, MAU.NenOSang)
@@ -171,6 +173,7 @@ local oJob = tao("TextBox", khung, {
     Position = UDim2.fromOffset(6, 33),
     Size = UDim2.fromOffset(118, 24),
     BackgroundColor3 = MAU.NenO,
+    BackgroundTransparency = 0.2,
     BorderSizePixel = 0,
     ClipsDescendants = true,
     Text = "",
@@ -187,7 +190,7 @@ local nutSea2 = nut(khung, "2", 155, 33, 24, 24, 13, MAU.NenOSang, MAU.Nut)
 local nutSea3 = nut(khung, "3", 182, 33, 24, 24, 13, MAU.NenOSang, MAU.Nut)
 
 -- Hàng 3: HOP SERVER
-local nutHop = nut(khung, "🚀 HOP SERVER", 6, 63, 200, 25, 12, MAU.Nut, MAU.NutSang)
+local nutHop = nut(khung, "🚀 HOP SERVER", 6, 63, 200, 25, 15, MAU.Nut, MAU.NutSang)
 
 -- ===== Trạng thái =====
 local lanBao = 0
