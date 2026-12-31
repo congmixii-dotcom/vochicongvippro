@@ -4,6 +4,7 @@
 
 local GOC = "https://raw.githubusercontent.com/khoamobile111977/lua/7267b9cff424ad9fbc9e88c9386d4ef96be1ba53/allinonedraconewui.lua"
 local CO_BANG = 0.75 -- cỡ bảng lớn, 1 là to như bản gốc
+local TOC_DO_BAY = 240 -- bản gốc là 300, đã giảm 20%
 local CO_CHU = 20    -- cỡ chữ của ô nhỏ khi ẩn
 
 if not game:IsLoaded() then game.Loaded:Wait() end
@@ -43,6 +44,8 @@ thay("Color3.fromRGB(25, 25, 35)", "Color3.fromRGB(18, 18, 18)")
 thay("Color3.fromRGB(99, 102, 241)", "Color3.fromRGB(75, 75, 75)")
 thay("Color3.fromRGB(45, 45, 60)", "Color3.fromRGB(50, 50, 50)")
 thay("mainFrame.Visible = uiVisible", "uiVisible = getgenv().VoChiCongDracoDoi()") -- phím Alt cũng thu nhỏ
+
+thay("local Speed = 300", "local Speed = " .. TOC_DO_BAY)
 
 env.VoChiCongDracoDoi = function() return true end
 
