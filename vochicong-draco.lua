@@ -47,6 +47,52 @@ thay("mainFrame.Visible = uiVisible", "uiVisible = getgenv().VoChiCongDracoDoi()
 
 thay("local Speed = 300", "local Speed = " .. TOC_DO_BAY)
 
+-- Bảng Info: thay mấy dòng đai, trứng bằng tim, vảy và mastery kiếm/súng rồng
+thay('createInfoLabel("Dojo Belt: 0")', 'createInfoLabel("Tim Levi: ...")')
+thay('createInfoLabel("Dragon Egg: 0")', 'createInfoLabel("Vảy Levi: ...")')
+thay('createInfoLabel("Dragon Scale: 0")', 'createInfoLabel("Vảy rồng: ...")')
+thay('createInfoLabel("Blaze Ember: 0")', 'createInfoLabel("Kiếm rồng: ...")')
+thay('createInfoLabel("Dinosaur Bones: 0")', 'createInfoLabel("Súng rồng: ...")')
+thay('infoContent[1].Text = "Dojo Belt: " .. getDojoBeltCount()', 'getgenv().VoChiCongDracoInfo(infoContent)')
+thay('infoContent[2].Text = "Dragon Egg: " .. getItemCount("Dragon Egg")', '')
+thay('infoContent[3].Text = "Dragon Scale: " .. getItemCount("Dragon Scale")', '')
+thay('infoContent[4].Text = "Blaze Ember: " .. getItemCount("Blaze Ember")', '')
+thay('infoContent[5].Text = "Dinosaor Bones: " .. getItemCount("Dinosaur Bones")', '')
+
+env.VoChiCongDracoInfo = function(dong)
+    local ok2, kho = pcall(function()
+        return game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")
+    end)
+    if not ok2 or type(kho) ~= "table" then return end -- lỗi thì giữ số cũ, 10 giây sau đọc lại
+
+    local co = {}
+    for _, mon in pairs(kho) do
+        if type(mon) == "table" and mon.Name then co[mon.Name] = mon end
+    end
+    local function dem(ten)
+        return tostring(co[ten] and co[ten].Count or 0)
+    end
+    local function mas(ten)
+        local cao = co[ten] and tonumber(co[ten].Mastery)
+        -- Đang cầm trên người thì đọc thẳng từ vũ khí
+        local lp = Players.LocalPlayer
+        for _, cho in ipairs({ lp.Character or false, lp:FindFirstChild("Backpack") or false }) do
+            local vk = cho and cho:FindFirstChild(ten)
+            local cap = vk and vk:FindFirstChild("Level")
+            if cap and tonumber(cap.Value) then cao = math.max(cao or 0, cap.Value) end
+        end
+        if cao then return cao .. " mas" end
+        return co[ten] and "có, ko rõ mas" or "chưa có"
+    end
+
+    dong[1].Text = "Tim Levi: " .. dem("Leviathan Heart")
+    dong[2].Text = "Vảy Levi: " .. dem("Leviathan Scale")
+    dong[3].Text = "Vảy rồng: " .. dem("Dragon Scale")
+    dong[4].Text = "Kiếm rồng: " .. mas("Dragonheart")
+    dong[5].Text = "Súng rồng: " .. mas("Dragonstorm")
+    for i = 1, 5 do dong[i].TextSize = 14 end
+end
+
 env.VoChiCongDracoDoi = function() return true end
 
 local chay, loi = loadstring(code)
