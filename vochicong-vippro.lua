@@ -351,10 +351,10 @@ local guiWeb = request or http_request or (type(syn) == "table" and syn.request)
 local RAM = "http://localhost:7963/"
 local DAU = "###"
 
-local function hoiRAM(lenh, noiDung)
+local function hoiRAM(lenh, noiDung, them)
     if not guiWeb then return nil end
     local ok, kq = pcall(guiWeb, {
-        Url = RAM .. lenh .. "?Account=" .. HttpService:UrlEncode(player.Name),
+        Url = RAM .. lenh .. "?Account=" .. HttpService:UrlEncode(player.Name) .. (them or ""),
         Method = noiDung and "POST" or "GET",
         Body = noiDung,
         Headers = noiDung and { ["Content-Type"] = "text/plain" } or nil,
@@ -386,6 +386,14 @@ local function xongDon()
             if sau ~= moi then
                 warn("[Võ Chí Công] Không ghi được Alias:", traLoi)
                 loi = string.find(tostring(traLoi), "not allowed", 1, true) and "Chưa bật quyền" or "Ko ghi đc"
+            end
+        end
+        if not loi then
+            -- Ghi giờ bấm để tool tự log lại biết là mình tắt chứ không phải văng
+            local ma2, traLoi2 = hoiRAM("SetField", nil, "&Field=XongDon&Value=" .. os.time())
+            if ma2 ~= 200 then
+                warn("[Võ Chí Công] Không ghi được dấu xong đơn:", traLoi2)
+                loi = "Ko ghi đc"
             end
         end
         if loi then
