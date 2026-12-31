@@ -142,7 +142,7 @@ local khung = tao("Frame", gui, {
 })
 bo(khung, 9)
 vien(khung, 1.5, 0.3)
-tao("UIScale", khung, { Scale = 0.7 }) -- nhỏ đi 30%, sửa số này để đổi cỡ bảng
+tao("UIScale", khung, { Scale = 0.77 }) -- sửa số này để đổi cỡ bảng
 
 -- Hàng 1: vào lại server | Place ID | trạng thái
 local nutVaoLai = nut(khung, "🔄", 6, 6, 22, 22, 13, MAU.NenO, MAU.NenOSang)
