@@ -144,6 +144,14 @@ local function docTuiMoi(kq)
     local rs = game:GetService("ReplicatedStorage")
     local tui = require(rs.Controllers.UI.Inventory)
     local cauHinh = require(rs.ItemConfig)
+    -- Game cất số lượng và mastery ở đây, không nằm trong ô đồ
+    local kho = require(rs.ItemReplicationService)
+    local loiKho
+    local function docSo(khoa, o)
+        local ok3, v = pcall(function() return kho:ReadItem(khoa, o.ItemId, o.NetworkedUID) end)
+        if not ok3 then loiKho = v return nil end
+        return tonumber(v) or timSo(v, khoa == "Mastery" and KHOA_MAS or KHOA_DEM, 1)
+    end
     for _, o in pairs(tui:GetTiles()) do
         local ok2, cfg = pcall(function() return cauHinh.match(o.ItemId):unwrap() end)
         if ok2 and cfg and cfg.Index then
@@ -152,13 +160,16 @@ local function docTuiMoi(kq)
                     local r = kq[m.mon] or { o = 0 }
                     kq[m.mon] = r
                     r.o = r.o + 1
-                    local n = timSo(o, KHOA_DEM, 2)
+                    local n = docSo("Quantity", o) or timSo(o, KHOA_DEM, 2)
                     if n then r.dem = (r.dem or 0) + n end
-                    r.mas = timSo(o, KHOA_MAS, 2) or r.mas
+                    if m.vuKhi then
+                        r.mas = docSo("Mastery", o) or timSo(o, KHOA_MAS, 2) or r.mas
+                    end
                 end
             end
         end
     end
+    if loiKho then warn("[Võ Chí Công] Không đọc được số lượng:", loiKho) end
 end
 
 -- Cách cũ: hỏi máy chủ của game
