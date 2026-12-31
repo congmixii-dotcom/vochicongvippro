@@ -3,7 +3,7 @@
 -- Phần chức năng Draco là script của khoamobile111977, khóa đúng bản 31/05/2026 nên không tự đổi code.
 
 local GOC = "https://raw.githubusercontent.com/khoamobile111977/lua/7267b9cff424ad9fbc9e88c9386d4ef96be1ba53/allinonedraconewui.lua"
-local CO_BANG = 0.75 -- cỡ bảng lớn, 1 là to như bản gốc
+local CO_BANG = 1 -- cỡ bảng lớn, 1 là to như bản gốc
 local TOC_DO_BAY = 240 -- bản gốc là 300, đã giảm 20%
 local CO_CHU = 20    -- cỡ chữ của ô nhỏ khi ẩn
 
@@ -47,50 +47,173 @@ thay("mainFrame.Visible = uiVisible", "uiVisible = getgenv().VoChiCongDracoDoi()
 
 thay("local Speed = 300", "local Speed = " .. TOC_DO_BAY)
 
--- Bảng Info: thay mấy dòng đai, trứng bằng tim, vảy và mastery kiếm/súng rồng
+thay("button.TextSize = 11", "button.TextSize = 14")
+thay("tab.TextSize = 10", "tab.TextSize = 11")
+
+-- Bảng Info: tim Levi, vảy Levi, mastery kiếm rồng và súng rồng
 thay('createInfoLabel("Dojo Belt: 0")', 'createInfoLabel("Tim Levi: ...")')
 thay('createInfoLabel("Dragon Egg: 0")', 'createInfoLabel("Vảy Levi: ...")')
-thay('createInfoLabel("Dragon Scale: 0")', 'createInfoLabel("Vảy rồng: ...")')
-thay('createInfoLabel("Blaze Ember: 0")', 'createInfoLabel("Kiếm rồng: ...")')
-thay('createInfoLabel("Dinosaur Bones: 0")', 'createInfoLabel("Súng rồng: ...")')
+thay('createInfoLabel("Dragon Scale: 0")', 'createInfoLabel("Kiếm rồng: ...")')
+thay('createInfoLabel("Blaze Ember: 0")', 'createInfoLabel("Súng rồng: ...")')
+thay('infoContent[5] = createInfoLabel("Dinosaur Bones: 0")', '')
 thay('infoContent[1].Text = "Dojo Belt: " .. getDojoBeltCount()', 'getgenv().VoChiCongDracoInfo(infoContent)')
 thay('infoContent[2].Text = "Dragon Egg: " .. getItemCount("Dragon Egg")', '')
 thay('infoContent[3].Text = "Dragon Scale: " .. getItemCount("Dragon Scale")', '')
 thay('infoContent[4].Text = "Blaze Ember: " .. getItemCount("Blaze Ember")', '')
 thay('infoContent[5].Text = "Dinosaor Bones: " .. getItemCount("Dinosaur Bones")', '')
 
-env.VoChiCongDracoInfo = function(dong)
-    local ok2, kho = pcall(function()
-        return game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")
-    end)
-    if not ok2 or type(kho) ~= "table" then return end -- lỗi thì giữ số cũ, 10 giây sau đọc lại
+local WIKI = "https://static.wikia.nocookie.net/roblox-blox-piece/images/"
+local MUC = {
+    { ten = "Tim Levi", mon = "Leviathan Heart", hinh = "💙", file = "vcc-tim-levi.png",
+        link = WIKI .. "e/ed/Leviathan_Heart.png/revision/latest?cb=20231026233359&format=original" },
+    { ten = "Vảy Levi", mon = "Leviathan Scale", hinh = "💧", file = "vcc-vay-levi.png",
+        link = WIKI .. "c/c3/Leviathan_Scale.png/revision/latest?cb=20231026233324&format=original" },
+    { ten = "Kiếm rồng", mon = "Dragonheart", vuKhi = true, hinh = "🗡️", anh = "rbxassetid://123343725047424" },
+    { ten = "Súng rồng", mon = "Dragonstorm", vuKhi = true, hinh = "🔫", anh = "rbxassetid://79928864861207" },
+}
 
-    local co = {}
-    for _, mon in pairs(kho) do
-        if type(mon) == "table" and mon.Name then co[mon.Name] = mon end
-    end
-    local function dem(ten)
-        return tostring(co[ten] and co[ten].Count or 0)
-    end
-    local function mas(ten)
-        local cao = co[ten] and tonumber(co[ten].Mastery)
-        -- Đang cầm trên người thì đọc thẳng từ vũ khí
-        local lp = Players.LocalPlayer
-        for _, cho in ipairs({ lp.Character or false, lp:FindFirstChild("Backpack") or false }) do
-            local vk = cho and cho:FindFirstChild(ten)
-            local cap = vk and vk:FindFirstChild("Level")
-            if cap and tonumber(cap.Value) then cao = math.max(cao or 0, cap.Value) end
+-- Tải ảnh về máy 1 lần rồi dùng lại, không được thì để hình emoji
+local function layAnh(m)
+    if m.anh then return m.anh end
+    local ok2, anh = pcall(function()
+        if not isfile(m.file) then
+            local du = game:HttpGet(m.link)
+            if string.sub(du, 2, 4) ~= "PNG" then error("không phải ảnh PNG") end
+            writefile(m.file, du)
         end
-        if cao then return cao .. " mas" end
-        return co[ten] and "có, ko rõ mas" or "chưa có"
-    end
+        return getcustomasset(m.file)
+    end)
+    return ok2 and anh or nil
+end
 
-    dong[1].Text = "Tim Levi: " .. dem("Leviathan Heart")
-    dong[2].Text = "Vảy Levi: " .. dem("Leviathan Scale")
-    dong[3].Text = "Vảy rồng: " .. dem("Dragon Scale")
-    dong[4].Text = "Kiếm rồng: " .. mas("Dragonheart")
-    dong[5].Text = "Súng rồng: " .. mas("Dragonstorm")
-    for i = 1, 5 do dong[i].TextSize = 14 end
+local function trangTri(o, m)
+    if o:GetAttribute("VCC") then return end
+    o:SetAttribute("VCC", true)
+    o.Size = UDim2.new(0, 224, 0, 46)
+    o.TextSize = 17
+    o.Font = Enum.Font.GothamBold
+    o.TextXAlignment = Enum.TextXAlignment.Left
+    local dem = Instance.new("UIPadding")
+    dem.PaddingLeft = UDim.new(0, 54)
+    dem.Parent = o
+    local emoji = Instance.new("TextLabel")
+    emoji.BackgroundTransparency = 1
+    emoji.AnchorPoint = Vector2.new(0, 0.5)
+    emoji.Position = UDim2.new(0, -46, 0.5, 0)
+    emoji.Size = UDim2.fromOffset(38, 38)
+    emoji.Text = m.hinh
+    emoji.TextSize = 26
+    emoji.Parent = o
+    task.spawn(function()
+        local anh = layAnh(m)
+        if not anh then return end
+        local h = Instance.new("ImageLabel")
+        h.BackgroundTransparency = 1
+        h.AnchorPoint = emoji.AnchorPoint
+        h.Position = emoji.Position
+        h.Size = emoji.Size
+        h.ScaleType = Enum.ScaleType.Fit
+        h.Image = anh
+        h.Parent = o
+        for _ = 1, 40 do
+            if h.IsLoaded then emoji.Visible = false break end
+            task.wait(0.5)
+        end
+    end)
+end
+
+-- Tìm số trong ô đồ, vì game có thể đặt tên khác nhau (Count, Quantity...)
+local function timSo(bang, khoa, sau)
+    if type(bang) ~= "table" then return nil end
+    for k, v in pairs(bang) do
+        if type(k) == "string" and khoa[string.lower(k)] and tonumber(v) then return tonumber(v) end
+    end
+    if sau > 0 then
+        for _, v in pairs(bang) do
+            local n = type(v) == "table" and timSo(v, khoa, sau - 1)
+            if n then return n end
+        end
+    end
+    return nil
+end
+local KHOA_DEM = { count = true, quantity = true, amount = true, stack = true, stackcount = true, stacksize = true }
+local KHOA_MAS = { mastery = true, masterylevel = true, level = true }
+
+-- Cách mới: đọc thẳng túi đồ đang hiện trong game
+local function docTuiMoi(kq)
+    local rs = game:GetService("ReplicatedStorage")
+    local tui = require(rs.Controllers.UI.Inventory)
+    local cauHinh = require(rs.ItemConfig)
+    for _, o in pairs(tui:GetTiles()) do
+        local ok2, cfg = pcall(function() return cauHinh.match(o.ItemId):unwrap() end)
+        if ok2 and cfg and cfg.Index then
+            for _, m in ipairs(MUC) do
+                if cfg.Index.StorageKey == m.mon or cfg.Index.DebugLabel == m.mon then
+                    local r = kq[m.mon] or { o = 0 }
+                    kq[m.mon] = r
+                    r.o = r.o + 1
+                    local n = timSo(o, KHOA_DEM, 2)
+                    if n then r.dem = (r.dem or 0) + n end
+                    r.mas = timSo(o, KHOA_MAS, 2) or r.mas
+                end
+            end
+        end
+    end
+end
+
+-- Cách cũ: hỏi máy chủ của game
+local function docTuiCu(kq)
+    local kho = game:GetService("ReplicatedStorage").Remotes.CommF_:InvokeServer("getInventory")
+    if type(kho) ~= "table" then error("getInventory trả về " .. typeof(kho)) end
+    for _, x in pairs(kho) do
+        if type(x) == "table" and x.Name then
+            for _, m in ipairs(MUC) do
+                if x.Name == m.mon then
+                    local r = kq[m.mon] or { o = 1 }
+                    kq[m.mon] = r
+                    r.dem = tonumber(x.Count) or r.dem
+                    r.mas = tonumber(x.Mastery) or r.mas
+                end
+            end
+        end
+    end
+end
+
+-- Vũ khí đang cầm thì đọc thẳng từ nó
+local function masTrenNguoi(ten)
+    local lp = Players.LocalPlayer
+    for _, cho in ipairs({ lp.Character or false, lp:FindFirstChild("Backpack") or false }) do
+        local vk = cho and cho:FindFirstChild(ten)
+        local cap = vk and vk:FindFirstChild("Level")
+        if cap then return tonumber(cap.Value) end
+    end
+    return nil
+end
+
+local daBaoLoi = false
+env.VoChiCongDracoInfo = function(dong)
+    for i, m in ipairs(MUC) do trangTri(dong[i], m) end
+    local kq = {}
+    local function hien(docDuoc)
+        for i, m in ipairs(MUC) do
+            local r, chu = kq[m.mon], nil
+            if m.vuKhi then
+                local mas = masTrenNguoi(m.mon) or (r and r.mas)
+                chu = mas and (mas .. " mas") or (r and "có") or (docDuoc and "chưa có")
+            else
+                chu = r and tostring(r.dem or "có") or (docDuoc and "0")
+            end
+            dong[i].Text = m.ten .. ": " .. (chu or "lỗi đọc")
+        end
+    end
+    local ok1, loi1 = pcall(docTuiMoi, kq)
+    if ok1 then hien(true) end
+    local ok2, loi2 = pcall(docTuiCu, kq)
+    hien(ok1 or ok2)
+    if not (ok1 and ok2) and not daBaoLoi then
+        daBaoLoi = true
+        warn("[Võ Chí Công] Túi mới:", ok1, loi1, "| Túi cũ:", ok2, loi2)
+    end
 end
 
 env.VoChiCongDracoDoi = function() return true end
