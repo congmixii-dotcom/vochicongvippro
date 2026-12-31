@@ -4,7 +4,7 @@
 
 local GOC = "https://raw.githubusercontent.com/khoamobile111977/lua/7267b9cff424ad9fbc9e88c9386d4ef96be1ba53/allinonedraconewui.lua"
 local CO_BANG = 1 -- cỡ bảng lớn, 1 là to như bản gốc
-local TOC_DO_BAY = 240 -- bản gốc là 300, đã giảm 20%
+local TOC_DO_BAY = 190 -- bản gốc là 300
 local CO_CHU = 20    -- cỡ chữ của ô nhỏ khi ẩn
 
 if not game:IsLoaded() then game.Loaded:Wait() end
