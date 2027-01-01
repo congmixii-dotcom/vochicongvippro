@@ -144,16 +144,18 @@ bo(khung, 9)
 vien(khung, 1.5, 0.3)
 tao("UIScale", khung, { Scale = 0.77 }) -- sửa số này để đổi cỡ bảng
 
--- Hàng 1: vào lại server | Xong đơn | trạng thái
+-- Hàng 1: vào lại server | Xong đơn | bay tới đảo | trạng thái
 local nutVaoLai = nut(khung, "🔄", 6, 6, 22, 22, 13, MAU.NenO, MAU.NenOSang)
-local nutXong = nut(khung, "✅ XONG ĐƠN", 32, 6, 98, 22, 12, MAU.NenOSang, MAU.Nut)
+local nutXong = nut(khung, "✅ XONG ĐƠN", 32, 6, 86, 22, 11, MAU.NenOSang, MAU.Nut)
+local nutBay = nut(khung, "TP", 122, 6, 26, 22, 11, MAU.NenO, MAU.NenOSang)
 local chuTrangThai = tao("TextLabel", khung, {
-    Position = UDim2.fromOffset(134, 6),
-    Size = UDim2.fromOffset(72, 22),
+    Position = UDim2.fromOffset(151, 6),
+    Size = UDim2.fromOffset(55, 22),
     BackgroundTransparency = 1,
     Text = "Sẵn sàng",
     TextColor3 = MAU.Tot,
-    TextSize = 10,
+    TextSize = 9,
+    TextWrapped = true,
     Font = Enum.Font.GothamMedium,
     TextXAlignment = Enum.TextXAlignment.Right,
     TextTruncate = Enum.TextTruncate.AtEnd,
@@ -409,6 +411,368 @@ local function xongDon()
         dangXong = false
     end)
 end
+
+-- ===== Bay tới đảo, tự đi qua cổng dịch chuyển ở Sea 3 nếu gần hơn =====
+local RunService = game:GetService("RunService")
+local CollectionService = game:GetService("CollectionService")
+
+local TOC_DO_BAY = 190
+local GIA_CONG = 300 -- qua 1 cổng mất khoảng 1.5 giây, đổi ra quãng bay
+local CAO_THAP_NHAT = 35 -- không bay sát mặt nước
+
+local DAO = {
+    Sea1 = {
+        { ten = "Starter Pirate", cho = Vector3.new(1124, 18, 1396) },
+        { ten = "Starter Marine", cho = Vector3.new(-2774, 57, 1935) },
+        { ten = "Middle Town", cho = Vector3.new(-657, 10, 1570) },
+        { ten = "Jungle", cho = Vector3.new(-1252, 19, 339) },
+        { ten = "Pirate Village", cho = Vector3.new(-1094, 25, 3881) },
+        { ten = "Desert", cho = Vector3.new(1016, 8, 4220) },
+        { ten = "Frozen Village", cho = Vector3.new(1153, 19, -1177) },
+        { ten = "Marine Fortress", cho = Vector3.new(-4844, 25, 4281) },
+        { ten = "Skylands dưới", cho = Vector3.new(-4851, 927, -1021) },
+        { ten = "Skylands trên", cho = Vector3.new(-6139, 5549, 2103) },
+        { ten = "Prison", cho = Vector3.new(4871, 10, 750) },
+        { ten = "Colosseum", cho = Vector3.new(-1436, 34, -2703) },
+        { ten = "Magma Village", cho = Vector3.new(-5335, 15, 8293) },
+        { ten = "Fountain City", cho = Vector3.new(4946, 8, 3972) },
+    },
+    Sea2 = {
+        { ten = "Cafe", cho = Vector3.new(-384, 77, 280) },
+        { ten = "Kingdom of Rose", cho = Vector3.new(-387, 123, 1243) },
+        { ten = "Bến cảng", cho = Vector3.new(-14, 25, 2827) },
+        { ten = "Swan Mansion", cho = Vector3.new(-394, 370, 687) },
+        { ten = "Factory", cho = Vector3.new(430, 241, -434) },
+        { ten = "Colosseum", cho = Vector3.new(-1837, 75, 1360) },
+        { ten = "Green Zone", cho = Vector3.new(-2119, 66, -2695) },
+        { ten = "Graveyard", cho = Vector3.new(-5407, 32, -771) },
+        { ten = "Dark Arena", cho = Vector3.new(3807, 14, -3453) },
+        { ten = "Snow Mountain", cho = Vector3.new(449, 403, -5346) },
+        { ten = "Hot and Cold", cho = Vector3.new(-6112, 33, -5215) },
+        { ten = "Ice Castle", cho = Vector3.new(5663, 33, -6112) },
+        { ten = "Forgotten Island", cho = Vector3.new(-3024, 241, -10197) },
+    },
+    Sea3 = {
+        { ten = "Pháo đài biển", cho = Vector3.new(-5015, 321, -3005) },
+        { ten = "Dinh thự", cho = Vector3.new(-12549, 344, -7488) },
+        { ten = "Đảo rùa", cho = Vector3.new(-11337, 336, -10364) },
+        { ten = "Tiki", cho = Vector3.new(-16218, 15, 446) },
+        { ten = "Hydra", cho = Vector3.new(5339, 1012, 229) },
+        { ten = "Dragon Dojo", cho = Vector3.new(5704, 1171, 937) },
+        { ten = "Hydra Arena", cho = Vector3.new(3499, 66, 1719) },
+        { ten = "Port Town", cho = Vector3.new(-335, 22, 5520) },
+        { ten = "Great Tree", cho = Vector3.new(2193, 24, -6695) },
+        { ten = "Haunted Castle", cho = Vector3.new(-9453, 144, 5529) },
+        { ten = "Peanut Land", cho = Vector3.new(-2054, 39, -10214) },
+        { ten = "Ice Cream Land", cho = Vector3.new(-879, 64, -10956) },
+        { ten = "Cake Land", cho = Vector3.new(-1921, 39, -11931) },
+        { ten = "Chocolate Land", cho = Vector3.new(157, 26, -12148) },
+        { ten = "Candy Land", cho = Vector3.new(-1075, 19, -14222) },
+        { ten = "Submerged Island", cho = Vector3.new(11235, -2192, 9956) },
+    },
+}
+
+local SEA_THEO_ID = {
+    [2753915549] = "Sea1", [85211729168715] = "Sea1",
+    [4442272183] = "Sea2", [79091703265657] = "Sea2",
+    [7449423635] = "Sea3", [100117331123089] = "Sea3",
+}
+
+local phienBay, tenDangBay, xuyenVat = 0, nil, false
+local capNhatNutBay = function() end
+
+local function conBay(phien)
+    return not daDong and tenDangBay ~= nil and phien == phienBay
+end
+
+local function layNguoi()
+    local nv = player.Character
+    local nguoi = nv and nv:FindFirstChildOfClass("Humanoid")
+    local goc = nv and nv:FindFirstChild("HumanoidRootPart")
+    if nguoi and goc and nguoi.Health > 0 then return nguoi, goc end
+    return nil
+end
+
+noi(RunService.Stepped, function()
+    if not xuyenVat or not player.Character then return end
+    for _, p in ipairs(player.Character:GetDescendants()) do
+        if p:IsA("BasePart") and p.CanCollide then p.CanCollide = false end
+    end
+end)
+
+-- Hỏi game cổng nào acc này đã mở
+local congMo = {}
+local function hoiCong()
+    local goi = ReplicatedStorage:FindFirstChild("Modules")
+    goi = goi and goi:FindFirstChild("Net")
+    goi = goi and goi:FindFirstChild("RF/BoatCastleTeleporters")
+    if not goi then return end
+    local ten, cho = {}, 0
+    for _, m in ipairs(CollectionService:GetTagged("BoatCastleTeleporter")) do ten[m.Name] = true end
+    for t in pairs(ten) do
+        if not congMo[t] then
+            cho = cho + 1
+            task.spawn(function()
+                local ok, kq = pcall(function() return goi:InvokeServer("GetInfo", t) end)
+                if ok and type(kq) == "table" then congMo[t] = kq.isUnlocked == true end
+                cho = cho - 1
+            end)
+        end
+    end
+    local han = os.clock() + 3
+    while cho > 0 and os.clock() < han do task.wait(0.05) end
+end
+
+-- Mỗi cặp cổng cùng tên thành 2 chiều đi
+local function layCong(hong)
+    local cap, ds = {}, {}
+    for _, m in ipairs(CollectionService:GetTagged("BoatCastleTeleporter")) do
+        local o = m:FindFirstChild("Hitbox")
+        local ra = m:GetAttribute("Pivot")
+        if o and o:IsA("BasePart") and typeof(ra) == "CFrame" and m:IsDescendantOf(workspace) then
+            cap[m.Name] = cap[m.Name] or {}
+            table.insert(cap[m.Name], { o = o, ra = ra.Position })
+        end
+    end
+    for ten, c in pairs(cap) do
+        if #c == 2 and congMo[ten] and not hong[ten] then
+            table.insert(ds, { ten = ten, o = c[1].o, vao = c[1].o.Position, ra = c[2].ra })
+            table.insert(ds, { ten = ten, o = c[2].o, vao = c[2].o.Position, ra = c[1].ra })
+        end
+    end
+    return ds
+end
+
+-- So bay thẳng với mọi cách đi qua cổng. Trả về quãng ngắn nhất và cổng phải vào đầu tiên (nil = bay thẳng)
+local function timDuong(tu, den, cong)
+    local ngan, congDau = (den - tu).Magnitude, nil
+    local daDung = {}
+    local function thu(cho, daDi, dau)
+        for i, c in ipairs(cong) do
+            if not daDung[i] then
+                local di = daDi + (c.vao - cho).Magnitude + GIA_CONG
+                if di < ngan then
+                    local tong = di + (den - c.ra).Magnitude
+                    if tong < ngan then ngan, congDau = tong, dau or c end
+                    daDung[i] = true
+                    thu(c.ra, di, dau or c)
+                    daDung[i] = nil
+                end
+            end
+        end
+    end
+    thu(tu, 0, nil)
+    return ngan, congDau
+end
+
+-- Bay đều 1 tốc độ từ chỗ đang đứng. Bị game kéo lại thì bay tiếp từ chỗ bị kéo về
+local function bayToi(dich, phien)
+    local viTri
+    while true do
+        local dt = math.min(RunService.Heartbeat:Wait(), 0.05)
+        if not conBay(phien) then return false end
+        local nguoi, goc = layNguoi()
+        if not goc then return false end
+        if nguoi.Sit then nguoi.Sit = false end
+        -- Lỡ chạm cổng khác bị đưa đi xa thì tính lại đường
+        if viTri and (goc.Position - viTri).Magnitude > 1000 then return false end
+        if not viTri or (goc.Position - viTri).Magnitude > 20 then viTri = goc.Position end
+
+        local muc = dich
+        if Vector3.new(dich.X - viTri.X, 0, dich.Z - viTri.Z).Magnitude > 30 then
+            if viTri.Y < CAO_THAP_NHAT - 2 then
+                muc = Vector3.new(viTri.X, CAO_THAP_NHAT, viTri.Z)
+            else
+                muc = Vector3.new(dich.X, math.max(dich.Y, CAO_THAP_NHAT), dich.Z)
+            end
+        end
+        local con = muc - viTri
+        local buoc = TOC_DO_BAY * dt
+        viTri = con.Magnitude <= buoc and muc or viTri + con.Unit * buoc
+
+        xuyenVat = true
+        goc.CFrame = CFrame.new(viTri) * goc.CFrame.Rotation
+        goc.AssemblyLinearVelocity = Vector3.zero
+        goc.AssemblyAngularVelocity = Vector3.zero
+        if (dich - viTri).Magnitude < 1 then return true end
+    end
+end
+
+-- Bay vào cổng rồi chờ game tự dịch chuyển, giống như đi bộ vào
+-- true = đã qua, false = cổng không chạy, nil = chưa tới được cổng
+local function quaCong(c, phien)
+    if not bayToi(c.vao, phien) then return nil end
+    local batDau, lanCham = os.clock(), 0
+    while os.clock() - batDau < 5 do
+        RunService.Heartbeat:Wait()
+        if not conBay(phien) then return false end
+        local _, goc = layNguoi()
+        if not goc then return false end
+        if (goc.Position - c.vao).Magnitude > 200 then
+            xuyenVat = false
+            task.wait(0.8) -- chờ game xác nhận, không thì bị kéo ngược lại
+            _, goc = layNguoi()
+            return goc ~= nil and (goc.Position - c.vao).Magnitude > 200
+        end
+        local qua = os.clock() - batDau
+        goc.CFrame = CFrame.new(c.vao + Vector3.new(0, math.sin(qua * 12), 0)) * goc.CFrame.Rotation
+        goc.AssemblyLinearVelocity = Vector3.zero
+        if qua > 1.2 and lanCham == 0 and type(firetouchinterest) == "function" then
+            lanCham = 1
+            pcall(firetouchinterest, goc, c.o, 0)
+            pcall(firetouchinterest, goc, c.o, 1)
+        end
+    end
+    return false
+end
+
+local function dungBay(chu, mau)
+    phienBay = phienBay + 1
+    tenDangBay, xuyenVat = nil, false
+    capNhatNutBay()
+    if chu then bao(chu, mau, 2) end
+end
+
+local function bayDen(dao)
+    if tenDangBay == dao.ten then
+        dungBay("Đã dừng", MAU.Cho)
+        return
+    end
+    dungBay()
+    tenDangBay = dao.ten
+    local phien = phienBay
+    capNhatNutBay()
+    bao("Đang bay", MAU.Cho)
+    task.spawn(function()
+        hoiCong()
+        local hong = {}
+        for _ = 1, 12 do
+            local han = os.clock() + 15
+            while conBay(phien) and not layNguoi() and os.clock() < han do task.wait(0.2) end
+            if not conBay(phien) then return end
+            local _, goc = layNguoi()
+            if not goc then break end
+
+            local _, c = timDuong(goc.Position, dao.cho, layCong(hong))
+            if c then
+                bao("Tới cổng", MAU.Cho)
+                local kq = quaCong(c, phien)
+                if kq then
+                    bao("Đang bay", MAU.Cho)
+                elseif kq == false and conBay(phien) and layNguoi() then
+                    warn("[Võ Chí Công] Không qua được cổng, đổi đường khác:", c.ten)
+                    hong[c.ten] = true
+                end
+            else
+                task.spawn(pcall, player.RequestStreamAroundAsync, player, dao.cho)
+                if bayToi(dao.cho, phien) then
+                    dungBay("Tới rồi", MAU.Tot)
+                    return
+                end
+            end
+            xuyenVat = false
+            if not conBay(phien) then return end
+        end
+        dungBay("Ko bay đc", MAU.Loi)
+    end)
+end
+
+-- Danh sách đảo, chỉ hiện khi bấm nút TP
+local khungDao = tao("Frame", khung, {
+    Name = "DanhSachDao",
+    Position = UDim2.fromOffset(0, 98),
+    Size = UDim2.fromOffset(212, 190),
+    BackgroundColor3 = MAU.Nen,
+    BackgroundTransparency = 0.2,
+    BorderSizePixel = 0,
+    Active = true,
+    Visible = false,
+})
+bo(khungDao, 9)
+vien(khungDao, 1.5, 0.3)
+local cuon = tao("ScrollingFrame", khungDao, {
+    Position = UDim2.fromOffset(6, 6),
+    Size = UDim2.fromOffset(200, 178),
+    BackgroundTransparency = 1,
+    BorderSizePixel = 0,
+    ScrollBarThickness = 3,
+    ScrollBarImageColor3 = MAU.Vien,
+    CanvasSize = UDim2.fromOffset(0, 0),
+})
+
+local hangDao = {}
+local function dungDanhSach()
+    local sea = SEA_THEO_ID[game.PlaceId]
+    if not sea then
+        local ok, kq = pcall(function()
+            return require(ReplicatedStorage.Util.Realm).safeGetCurrentSeaAsync()
+        end)
+        sea = ok and kq or nil
+    end
+    local ds = DAO[sea]
+    if not ds then return false end
+    for i, dao in ipairs(ds) do
+        local b = nut(cuon, "  " .. dao.ten, 0, (i - 1) * 27, 193, 24, 12, MAU.NenO, MAU.NenOSang)
+        b.TextXAlignment = Enum.TextXAlignment.Left
+        local giay = tao("TextLabel", b, {
+            AnchorPoint = Vector2.new(1, 0),
+            Position = UDim2.new(1, -8, 0, 0),
+            Size = UDim2.fromOffset(60, 24),
+            BackgroundTransparency = 1,
+            Text = "",
+            TextColor3 = MAU.ChuMo,
+            TextSize = 10,
+            Font = Enum.Font.GothamMedium,
+            TextXAlignment = Enum.TextXAlignment.Right,
+        })
+        noi(b.MouseButton1Click, function() bayDen(dao) end)
+        table.insert(hangDao, { nut = b, giay = giay, dao = dao })
+    end
+    cuon.CanvasSize = UDim2.fromOffset(0, #ds * 27)
+    return true
+end
+
+local function hienGiay()
+    local _, goc = layNguoi()
+    if not goc then return end
+    local cong = layCong({})
+    for _, h in ipairs(hangDao) do
+        h.giay.Text = string.format("%ds", math.ceil(timDuong(goc.Position, h.dao.cho, cong) / TOC_DO_BAY))
+    end
+end
+
+capNhatNutBay = function()
+    nutBay.Text = tenDangBay and "■" or "TP"
+    for _, h in ipairs(hangDao) do
+        local dang = h.dao.ten == tenDangBay
+        h.nut.Text = (dang and "  ■ " or "  ") .. h.dao.ten
+        h.nut.TextColor3 = dang and MAU.Cho or MAU.Chu
+    end
+end
+
+noi(nutBay.MouseButton1Click, function()
+    if tenDangBay then
+        dungBay("Đã dừng", MAU.Cho)
+        return
+    end
+    if khungDao.Visible then
+        khungDao.Visible = false
+        return
+    end
+    if #hangDao == 0 and not dungDanhSach() then
+        bao("Ko rõ sea", MAU.Loi, 2.5)
+        return
+    end
+    capNhatNutBay()
+    khungDao.Visible = true
+    task.spawn(function()
+        hoiCong()
+        while not daDong and khungDao.Visible do
+            hienGiay()
+            task.wait(1)
+        end
+    end)
+end)
 
 -- ===== Gắn nút =====
 noi(nutVaoLai.MouseButton1Click, function() vaoJob(game.JobId) end)
