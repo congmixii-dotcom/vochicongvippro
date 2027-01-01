@@ -126,12 +126,12 @@ end
 thay("button.TextSize = 11", "button.TextSize = 14")
 thay("tab.TextSize = 10", "tab.TextSize = 11")
 
--- Bảng Info: tim Levi, vảy Levi, mastery kiếm rồng và súng rồng
+-- Bảng Info: tim Levi, vảy Levi, mastery kiếm rồng và súng rồng, 4 ô cuộn enchant
 thay('createInfoLabel("Dojo Belt: 0")', 'createInfoLabel("Tim Levi: ...")')
 thay('createInfoLabel("Dragon Egg: 0")', 'createInfoLabel("Vảy Levi: ...")')
 thay('createInfoLabel("Dragon Scale: 0")', 'createInfoLabel("Kiếm rồng: ...")')
 thay('createInfoLabel("Blaze Ember: 0")', 'createInfoLabel("Súng rồng: ...")')
-thay('infoContent[5] = createInfoLabel("Dinosaur Bones: 0")', '')
+thay('infoContent[5] = createInfoLabel("Dinosaur Bones: 0")', 'infoContent[5] = getgenv().VoChiCongDracoCuon(contentFrame)')
 thay('infoContent[1].Text = "Dojo Belt: " .. getDojoBeltCount()', 'getgenv().VoChiCongDracoInfo(infoContent)')
 thay('infoContent[2].Text = "Dragon Egg: " .. getItemCount("Dragon Egg")', '')
 thay('infoContent[3].Text = "Dragon Scale: " .. getItemCount("Dragon Scale")', '')
@@ -148,6 +148,45 @@ local MUC = {
     { ten = "Súng rồng", mon = "Dragonstorm", vuKhi = true, hinh = "🔫", anh = "rbxassetid://79928864861207" },
 }
 
+-- Cuộn enchant trong túi: 4 ô, hàng trên common + rare, hàng dưới legend + mythical
+local NHO = "/revision/latest/scale-to-width-down/120?format=original"
+local CUON = {
+    { ten = "Common", mon = "Common Scroll", hinh = "📜", file = "vcc-cuon-common.png",
+        link = WIKI .. "0/06/Common_Scroll.png" .. NHO, mau = Color3.fromRGB(170, 170, 170) },
+    { ten = "Rare", mon = "Rare Scroll", hinh = "📜", file = "vcc-cuon-rare.png",
+        link = WIKI .. "3/36/Rare_Scroll.png" .. NHO, mau = Color3.fromRGB(80, 140, 255) },
+    { ten = "Legend", mon = "Legendary Scroll", hinh = "📜", file = "vcc-cuon-legendary.png",
+        link = WIKI .. "d/d1/Legendary_Scroll.png" .. NHO, mau = Color3.fromRGB(215, 70, 235) },
+    { ten = "Mythical", mon = "Mythical Scroll", hinh = "📜", file = "vcc-cuon-mythical.png",
+        link = WIKI .. "e/e1/Mythical_Scroll.png" .. NHO, mau = Color3.fromRGB(240, 60, 60) },
+}
+local CAN_DOC = {} -- mọi món cần tìm trong túi
+for _, ds in ipairs({ MUC, CUON }) do
+    for _, m in ipairs(ds) do table.insert(CAN_DOC, m) end
+end
+
+-- So tên món, không kể dấu cách và chữ hoa
+local function trungTen(a, b)
+    return type(a) == "string" and string.lower((string.gsub(a, "%s", ""))) == string.lower((string.gsub(b, "%s", "")))
+end
+
+-- Cỡ các ô theo cửa sổ game: cửa sổ cao thì ô to, cửa sổ nhỏ thì thu lại cho vừa bảng
+local co = { bang = 320, hang = 30, cuon = 41 }
+local hangInfo, khungCuon, luoiCuon = {}, nil, nil
+local function chinhCo(bang)
+    local cam = workspace.CurrentCamera
+    local cao = cam and cam.ViewportSize.Y or 0
+    co.bang = math.clamp(math.floor(cao) - 70, 320, 400)
+    co.hang = co.bang >= 380 and 38 or 30
+    co.cuon = math.floor((co.bang - 88 - 4 * co.hang - 29) / 2)
+    for _, o in ipairs(hangInfo) do o.Size = UDim2.new(0, 224, 0, co.hang) end
+    if khungCuon then
+        khungCuon.Size = UDim2.new(0, 224, 0, co.cuon * 2 + 4)
+        luoiCuon.CellSize = UDim2.fromOffset(110, co.cuon)
+    end
+    if bang then bang.Size = UDim2.new(0, 240, 0, co.bang) end
+end
+
 -- Tải ảnh về máy 1 lần rồi dùng lại, không được thì để hình emoji
 local function layAnh(m)
     if m.anh then return m.anh end
@@ -162,23 +201,15 @@ local function layAnh(m)
     return ok2 and anh or nil
 end
 
-local function trangTri(o, m)
-    if o:GetAttribute("VCC") then return end
-    o:SetAttribute("VCC", true)
-    o.Size = UDim2.new(0, 224, 0, 46)
-    o.TextSize = 17
-    o.Font = Enum.Font.GothamBold
-    o.TextXAlignment = Enum.TextXAlignment.Left
-    local dem = Instance.new("UIPadding")
-    dem.PaddingLeft = UDim.new(0, 54)
-    dem.Parent = o
+-- Hiện hình emoji trước, ảnh thật tải xong thì thay vào
+local function ganHinh(o, m, viTri, co2)
     local emoji = Instance.new("TextLabel")
     emoji.BackgroundTransparency = 1
     emoji.AnchorPoint = Vector2.new(0, 0.5)
-    emoji.Position = UDim2.new(0, -46, 0.5, 0)
-    emoji.Size = UDim2.fromOffset(38, 38)
+    emoji.Position = viTri
+    emoji.Size = co2
     emoji.Text = m.hinh
-    emoji.TextSize = 26
+    emoji.TextSize = 22
     emoji.Parent = o
     task.spawn(function()
         local anh = layAnh(m)
@@ -198,6 +229,64 @@ local function trangTri(o, m)
     end)
 end
 
+local function trangTri(o, m)
+    if o:GetAttribute("VCC") then return end
+    o:SetAttribute("VCC", true)
+    table.insert(hangInfo, o)
+    o.Size = UDim2.new(0, 224, 0, co.hang)
+    o.TextSize = 16
+    o.Font = Enum.Font.GothamBold
+    o.TextXAlignment = Enum.TextXAlignment.Left
+    local dem = Instance.new("UIPadding")
+    dem.PaddingLeft = UDim.new(0, 48)
+    dem.Parent = o
+    ganHinh(o, m, UDim2.new(0, -41, 0.5, 0), UDim2.new(0, 34, 1, -4))
+end
+
+env.VoChiCongDracoCuon = function(cha)
+    khungCuon = Instance.new("Frame")
+    khungCuon.Name = "Cuon"
+    khungCuon.BackgroundTransparency = 1
+    luoiCuon = Instance.new("UIGridLayout")
+    luoiCuon.CellPadding = UDim2.fromOffset(4, 4)
+    luoiCuon.SortOrder = Enum.SortOrder.LayoutOrder
+    luoiCuon.Parent = khungCuon
+    chinhCo()
+    for i, m in ipairs(CUON) do
+        local o = Instance.new("Frame")
+        o.Name = m.ten
+        o.LayoutOrder = i
+        o.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+        o.BackgroundTransparency = 0.4
+        o.BorderSizePixel = 0
+        o.Parent = khungCuon
+        local goc = Instance.new("UICorner")
+        goc.CornerRadius = UDim.new(0, 6)
+        goc.Parent = o
+        local vien = Instance.new("UIStroke")
+        vien.Color = m.mau
+        vien.Thickness = 1
+        vien.Transparency = 0.45
+        vien.Parent = o
+        ganHinh(o, m, UDim2.new(0, 4, 0.5, 0), UDim2.new(0, 46, 1, -6))
+        local function chu(text, mau, coChu, viTri, kichThuoc)
+            local l = Instance.new("TextLabel")
+            l.BackgroundTransparency = 1
+            l.Position = viTri
+            l.Size = kichThuoc
+            l.Text = text
+            l.TextColor3 = mau
+            l.TextSize = coChu
+            l.Font = Enum.Font.GothamBold
+            l.Parent = o
+            return l
+        end
+        chu(m.ten, m.mau, 11, UDim2.new(0, 51, 0, 3), UDim2.new(1, -53, 0.38, 0))
+        m.so = chu("...", Color3.fromRGB(255, 255, 255), 20, UDim2.new(0, 51, 0.38, 0), UDim2.new(1, -53, 0.62, -2))
+    end
+    khungCuon.Parent = cha
+    return khungCuon
+end
 -- Tìm số trong ô đồ, vì game có thể đặt tên khác nhau (Count, Quantity...)
 local function timSo(bang, khoa, sau)
     if type(bang) ~= "table" then return nil end
@@ -231,8 +320,8 @@ local function docTuiMoi(kq)
     for _, o in pairs(tui:GetTiles()) do
         local ok2, cfg = pcall(function() return cauHinh.match(o.ItemId):unwrap() end)
         if ok2 and cfg and cfg.Index then
-            for _, m in ipairs(MUC) do
-                if cfg.Index.StorageKey == m.mon or cfg.Index.DebugLabel == m.mon then
+            for _, m in ipairs(CAN_DOC) do
+                if trungTen(cfg.Index.StorageKey, m.mon) or trungTen(cfg.Index.DebugLabel, m.mon) then
                     local r = kq[m.mon] or { o = 0 }
                     kq[m.mon] = r
                     r.o = r.o + 1
@@ -254,8 +343,8 @@ local function docTuiCu(kq)
     if type(kho) ~= "table" then error("getInventory trả về " .. typeof(kho)) end
     for _, x in pairs(kho) do
         if type(x) == "table" and x.Name then
-            for _, m in ipairs(MUC) do
-                if x.Name == m.mon then
+            for _, m in ipairs(CAN_DOC) do
+                if trungTen(x.Name, m.mon) then
                     local r = kq[m.mon] or { o = 1 }
                     kq[m.mon] = r
                     r.dem = tonumber(x.Count) or r.dem
@@ -291,6 +380,10 @@ env.VoChiCongDracoInfo = function(dong)
                 chu = r and tostring(r.dem or "có") or (docDuoc and "0")
             end
             dong[i].Text = m.ten .. ": " .. (chu or "lỗi đọc")
+        end
+        for _, m in ipairs(CUON) do
+            local r = kq[m.mon]
+            if m.so then m.so.Text = r and tostring(r.dem or "có") or (docDuoc and "0" or "?") end
         end
     end
     local ok1, loi1 = pcall(docTuiMoi, kq)
@@ -338,6 +431,9 @@ bang.Position = UDim2.new(1, -8, 1, -8)
 local tiLe = Instance.new("UIScale")
 tiLe.Scale = CO_BANG
 tiLe.Parent = bang
+chinhCo(bang)
+local cam = workspace.CurrentCamera
+if cam then cam:GetPropertyChangedSignal("ViewportSize"):Connect(function() chinhCo(bang) end) end
 chuCong.Size = UDim2.new(1, -54, 1, 0)
 chuCong.TextSize = 16
 
