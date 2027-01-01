@@ -6,6 +6,7 @@ local GOC = "https://raw.githubusercontent.com/khoamobile111977/lua/7267b9cff424
 local CO_BANG = 1 -- cỡ bảng lớn, 1 là to như bản gốc
 local TOC_DO_BAY = 190 -- bản gốc là 300
 local CO_CHU = 20    -- cỡ chữ của ô nhỏ khi ẩn
+local TANG = 2000000000 -- nằm trên mọi menu của game (bảng kỹ năng, túi đồ...)
 
 if not game:IsLoaded() then game.Loaded:Wait() end
 local Players = game:GetService("Players")
@@ -138,10 +139,10 @@ thay('infoContent[3].Text = "Dragon Scale: " .. getItemCount("Dragon Scale")', '
 thay('infoContent[4].Text = "Blaze Ember: " .. getItemCount("Blaze Ember")', '')
 thay('infoContent[5].Text = "Dinosaor Bones: " .. getItemCount("Dinosaur Bones")', '')
 
--- Thêm tab Enchant
-thay('tab.Size = UDim2.new(0, 52, 0, 26)', 'tab.Size = UDim2.new(0, ({ info = 34, craft = 37, draco = 41, chair = 38, enchant = 56 })[name], 0, 26)')
+-- Thêm tab Enchant, bỏ tab bàn trade. Bề ngang đủ cho cả chữ game tự dịch (Thông Tin, Phù Phép)
+thay('tab.Size = UDim2.new(0, 52, 0, 26)', 'tab.Size = UDim2.new(0, ({ info = 60, craft = 50, draco = 42, enchant = 58 })[name] or 0, 0, 26)')
 thay('tabLayout.Padding = UDim.new(0, 4)', 'tabLayout.Padding = UDim.new(0, 3)')
-thay('local chairTab = createTab("chair", "Chair", 4)', 'local chairTab = createTab("chair", "Chair", 4) getgenv().VoChiCongEnchant.tab = createTab("enchant", "Enchant", 5)')
+thay('local chairTab = createTab("chair", "Chair", 4)', 'local chairTab = createTab("chair", "Chair", 4) chairTab.Visible = false getgenv().VoChiCongEnchant.tab = createTab("enchant", "Enchant", 5)')
 thay('local currentTab = "info"', 'getgenv().VoChiCongEnchant.tao(contentFrame) local currentTab = "info"')
 thay('{infoContent, craftContent, dracoContent, chairContent}', '{infoContent, craftContent, dracoContent, chairContent, getgenv().VoChiCongEnchant.noi}')
 thay('    infoTab.BackgroundColor3 = COLORS.bgSecondary', [[    local eTab = getgenv().VoChiCongEnchant.tab
@@ -155,7 +156,9 @@ thay('elseif tabName == "chair" then', [[elseif tabName == "enchant" then
         eTab.TextColor3 = COLORS.text
         getgenv().VoChiCongEnchant.mo()
     elseif tabName == "chair" then]])
-thay('chairTab.MouseButton1Click:Connect(function() switchTab("chair") end)', 'chairTab.MouseButton1Click:Connect(function() switchTab("chair") end) getgenv().VoChiCongEnchant.tab.MouseButton1Click:Connect(function() switchTab("enchant") end)')
+thay('chairTab.MouseButton1Click:Connect(function() switchTab("chair") end)', 'getgenv().VoChiCongEnchant.tab.MouseButton1Click:Connect(function() switchTab("enchant") end)')
+thay('switchTab("chair")', '') -- auto trade không tự nhảy qua tab bàn nữa
+thay('Belt3StatusLabel.Visible = true', '')
 
 local WIKI ="https://static.wikia.nocookie.net/roblox-blox-piece/images/"
 local MUC = {
@@ -296,7 +299,7 @@ env.VoChiCongDracoCuon = function(cha)
         vien.Thickness = 1
         vien.Transparency = 0.45
         vien.Parent = o
-        ganHinh(o, m, UDim2.new(0, 4, 0.5, 0), UDim2.new(0, 46, 1, -6))
+        ganHinh(o, m, UDim2.new(0, 8, 0.5, 0), UDim2.new(0, 34, 0.75, -4))
         local function chu(text, mau, coChu, viTri, kichThuoc)
             local l = Instance.new("TextLabel")
             l.BackgroundTransparency = 1
@@ -309,8 +312,8 @@ env.VoChiCongDracoCuon = function(cha)
             l.Parent = o
             return l
         end
-        chu(m.ten, m.mau, 11, UDim2.new(0, 51, 0, 3), UDim2.new(1, -53, 0.38, 0))
-        m.so = chu("...", Color3.fromRGB(255, 255, 255), 20, UDim2.new(0, 51, 0.38, 0), UDim2.new(1, -53, 0.62, -2))
+        chu(m.ten, m.mau, 11, UDim2.new(0, 45, 0, 3), UDim2.new(1, -47, 0.38, 0))
+        m.so = chu("...", Color3.fromRGB(255, 255, 255), 20, UDim2.new(0, 45, 0.38, 0), UDim2.new(1, -47, 0.62, -2))
     end
     khungCuon.Parent = cha
     return khungCuon
@@ -566,6 +569,7 @@ if not gui then
     warn("[Võ Chí Công] Bảng Draco không hiện")
     return
 end
+gui.DisplayOrder = TANG
 task.wait(0.5)
 
 local bang = gui:FindFirstChildOfClass("Frame")
@@ -617,7 +621,7 @@ boGoc(nutAn, 7)
 local guiNho = Instance.new("ScreenGui")
 guiNho.Name = "VoChiCongDraco"
 guiNho.ResetOnSpawn = false
-guiNho.DisplayOrder = 60
+guiNho.DisplayOrder = TANG
 guiNho.Parent = playerGui
 
 local oNho = Instance.new("TextButton")
