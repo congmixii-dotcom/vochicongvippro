@@ -138,7 +138,26 @@ thay('infoContent[3].Text = "Dragon Scale: " .. getItemCount("Dragon Scale")', '
 thay('infoContent[4].Text = "Blaze Ember: " .. getItemCount("Blaze Ember")', '')
 thay('infoContent[5].Text = "Dinosaor Bones: " .. getItemCount("Dinosaur Bones")', '')
 
-local WIKI = "https://static.wikia.nocookie.net/roblox-blox-piece/images/"
+-- Thêm tab Enchant
+thay('tab.Size = UDim2.new(0, 52, 0, 26)', 'tab.Size = UDim2.new(0, ({ info = 34, craft = 37, draco = 41, chair = 38, enchant = 56 })[name], 0, 26)')
+thay('tabLayout.Padding = UDim.new(0, 4)', 'tabLayout.Padding = UDim.new(0, 3)')
+thay('local chairTab = createTab("chair", "Chair", 4)', 'local chairTab = createTab("chair", "Chair", 4) getgenv().VoChiCongEnchant.tab = createTab("enchant", "Enchant", 5)')
+thay('local currentTab = "info"', 'getgenv().VoChiCongEnchant.tao(contentFrame) local currentTab = "info"')
+thay('{infoContent, craftContent, dracoContent, chairContent}', '{infoContent, craftContent, dracoContent, chairContent, getgenv().VoChiCongEnchant.noi}')
+thay('    infoTab.BackgroundColor3 = COLORS.bgSecondary', [[    local eTab = getgenv().VoChiCongEnchant.tab
+    eTab.BackgroundColor3 = COLORS.bgSecondary
+    eTab.BackgroundTransparency = 0.4
+    eTab.TextColor3 = COLORS.textDim
+    infoTab.BackgroundColor3 = COLORS.bgSecondary]])
+thay('elseif tabName == "chair" then', [[elseif tabName == "enchant" then
+        eTab.BackgroundColor3 = COLORS.accent
+        eTab.BackgroundTransparency = 0.2
+        eTab.TextColor3 = COLORS.text
+        getgenv().VoChiCongEnchant.mo()
+    elseif tabName == "chair" then]])
+thay('chairTab.MouseButton1Click:Connect(function() switchTab("chair") end)', 'chairTab.MouseButton1Click:Connect(function() switchTab("chair") end) getgenv().VoChiCongEnchant.tab.MouseButton1Click:Connect(function() switchTab("enchant") end)')
+
+local WIKI ="https://static.wikia.nocookie.net/roblox-blox-piece/images/"
 local MUC = {
     { ten = "Tim Levi", mon = "Leviathan Heart", hinh = "💙", file = "vcc-tim-levi.png",
         link = WIKI .. "e/ed/Leviathan_Heart.png/revision/latest?cb=20231026233359&format=original" },
@@ -173,6 +192,7 @@ end
 -- Cỡ các ô theo cửa sổ game: cửa sổ cao thì ô to, cửa sổ nhỏ thì thu lại cho vừa bảng
 local co = { bang = 320, hang = 30, cuon = 41 }
 local hangInfo, khungCuon, luoiCuon = {}, nil, nil
+local khungEnchant, hangEnchant = nil, {}
 local function chinhCo(bang)
     local cam = workspace.CurrentCamera
     local cao = cam and cam.ViewportSize.Y or 0
@@ -183,6 +203,14 @@ local function chinhCo(bang)
     if khungCuon then
         khungCuon.Size = UDim2.new(0, 224, 0, co.cuon * 2 + 4)
         luoiCuon.CellSize = UDim2.fromOffset(110, co.cuon)
+    end
+    if khungEnchant then
+        khungEnchant.Size = UDim2.new(0, 224, 0, co.bang - 96)
+        local cao1 = math.floor((co.bang - 96 - 26 - 3 * 4) / 4)
+        for i, o in ipairs(hangEnchant) do
+            o.Position = UDim2.new(0, 0, 0, 26 + (i - 1) * (cao1 + 4))
+            o.Size = UDim2.new(0, 224, 0, cao1)
+        end
     end
     if bang then bang.Size = UDim2.new(0, 240, 0, co.bang) end
 end
@@ -364,6 +392,133 @@ local function masTrenNguoi(ten)
         if cap then return tonumber(cap.Value) end
     end
     return nil
+end
+
+-- ===== Tab Enchant: khách đã chế bao nhiêu cuộn, mở khóa tới loại nào =====
+-- Game tự lưu số đã chế trong CraftProgression. Phải chế đủ 10 loại trước thì mới mở loại sau.
+local CAN_MO = 10
+local XANH, DO, XAM, TRANG = Color3.fromRGB(70, 210, 110), Color3.fromRGB(240, 80, 80), Color3.fromRGB(175, 175, 175), Color3.fromRGB(255, 255, 255)
+local enchant = { noi = {} }
+env.VoChiCongEnchant = enchant
+local tomTat, dangDocEnchant, daBaoEnchant = nil, false, false
+
+local function docDaChe()
+    local d = game:GetService("ReplicatedStorage").Modules.Net["RF/GetCraftPlayerData"]:InvokeServer()
+    if type(d) ~= "table" or type(d.CraftProgression) ~= "table" then error("game không trả về CraftProgression") end
+    local da = { 0, 0, 0, 0 }
+    for ten, v in pairs(d.CraftProgression) do
+        local laCuon = string.find(string.lower(tostring(ten)), "scroll", 1, true) ~= nil
+        for i, m in ipairs(CUON) do
+            if trungTen(ten, m.mon) then
+                da[i] = tonumber(v) or timSo(v, KHOA_DEM, 1) or error("không hiểu số của " .. ten)
+                laCuon = false
+            end
+        end
+        if laCuon then error("tên cuộn lạ: " .. tostring(ten)) end -- thà báo không đọc được còn hơn báo sai
+    end
+    return da
+end
+
+local function hienEnchant(da)
+    if not da then
+        tomTat.Text, tomTat.TextColor3 = "Chưa đọc được", XAM
+        for _, o in ipairs(hangEnchant) do
+            o.Mo.Text, o.Chu.Text = "?", "..."
+            o.Mo.TextColor3 = XAM
+        end
+        return
+    end
+    local toi, tong = 1, 0
+    for i, o in ipairs(hangEnchant) do
+        local truoc = da[i - 1]
+        local mo = i == 1 or truoc >= CAN_MO
+        if mo then toi = i end
+        tong = tong + da[i]
+        o.Mo.Text, o.Mo.TextColor3 = mo and "ĐÃ MỞ" or "KHÓA", mo and XANH or DO
+        if da[i] > 0 then
+            o.Chu.Text = "Đã chế " .. da[i] .. ((i < #CUON and da[i] < CAN_MO) and ("/" .. CAN_MO) or " cuộn")
+        elseif mo then
+            o.Chu.Text = i < #CUON and ("Đã chế 0/" .. CAN_MO) or "Chế được rồi"
+        else
+            o.Chu.Text = "Cần thêm " .. (CAN_MO - truoc) .. " " .. string.lower(CUON[i - 1].ten)
+        end
+    end
+    if tong == 0 then
+        tomTat.Text, tomTat.TextColor3 = "Chưa chế cuộn nào", XAM
+    else
+        tomTat.Text, tomTat.TextColor3 = "Chế được tới: " .. CUON[toi].ten, CUON[toi].mau
+    end
+end
+
+local function capNhatEnchant()
+    if dangDocEnchant then return end
+    dangDocEnchant = true
+    local ok4, da = pcall(docDaChe)
+    dangDocEnchant = false
+    if not ok4 and not daBaoEnchant then
+        daBaoEnchant = true
+        warn("[Võ Chí Công] Tab Enchant:", da)
+    end
+    hienEnchant(ok4 and da or nil)
+end
+
+enchant.tao = function(cha)
+    local function chu(noi, ten, coChu, viTri, kichThuoc, canh)
+        local l = Instance.new("TextLabel")
+        l.Name = ten
+        l.BackgroundTransparency = 1
+        l.Position = viTri
+        l.Size = kichThuoc
+        l.Text = "..."
+        l.TextColor3 = TRANG
+        l.TextSize = coChu
+        l.Font = Enum.Font.GothamBold
+        l.TextXAlignment = canh
+        l.Parent = noi
+        return l
+    end
+    local khung = Instance.new("Frame")
+    khung.Name = "Enchant"
+    khung.BackgroundTransparency = 1
+    khung.Visible = false
+    khungEnchant = khung
+    tomTat = chu(khung, "TomTat", 14, UDim2.new(0, 0, 0, 0), UDim2.new(1, 0, 0, 22), Enum.TextXAlignment.Center)
+    for i, m in ipairs(CUON) do
+        local o = Instance.new("Frame")
+        o.Name = m.ten
+        o.BackgroundColor3 = Color3.fromRGB(18, 18, 18)
+        o.BackgroundTransparency = 0.4
+        o.BorderSizePixel = 0
+        o.Parent = khung
+        local goc = Instance.new("UICorner")
+        goc.CornerRadius = UDim.new(0, 6)
+        goc.Parent = o
+        local vien = Instance.new("UIStroke")
+        vien.Color = m.mau
+        vien.Thickness = 1
+        vien.Transparency = 0.45
+        vien.Parent = o
+        ganHinh(o, m, UDim2.new(0, 4, 0.5, 0), UDim2.new(0, 46, 1, -6))
+        local ten = chu(o, "Ten", 14, UDim2.new(0, 56, 0, 3), UDim2.new(0, 90, 0.5, -3), Enum.TextXAlignment.Left)
+        ten.Text, ten.TextColor3 = m.ten, m.mau
+        chu(o, "Mo", 12, UDim2.new(1, -66, 0, 3), UDim2.new(0, 60, 0.5, -3), Enum.TextXAlignment.Right)
+        chu(o, "Chu", 14, UDim2.new(0, 56, 0.5, 0), UDim2.new(1, -60, 0.5, -3), Enum.TextXAlignment.Left)
+        hangEnchant[i] = o
+    end
+    khung.Parent = cha
+    enchant.noi[1] = khung
+    chinhCo()
+    -- Đang mở tab này thì 10 giây đọc lại 1 lần
+    task.spawn(function()
+        while task.wait(10) do
+            if not khung:IsDescendantOf(playerGui) then break end
+            if khung.Visible then capNhatEnchant() end
+        end
+    end)
+end
+enchant.mo = function()
+    khungEnchant.Visible = true
+    task.spawn(capNhatEnchant)
 end
 
 local daBaoLoi = false
